@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diário de Bordo Oficial v4</title>
+    <style>
+        :root { --primary: #2563eb; --manager: #7c3aed; --success: #16a34a; --bg: #f1f5f9; }
+        body { font-family: sans-serif; background: var(--bg); margin: 0; padding: 10px; }
+        .card { max-width: 550px; margin: 10px auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        
+        .hidden { display: none; }
+        
+        /* Formulários */
+        input, select, textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 16px; }
+        label { font-weight: bold; font-size: 14px; color: #333; }
+        
+        /* Botões */
+        button { width: 100%; padding: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 10px; font-size: 16px; transition: 0.2s; }
+        button:active { transform: scale(0.98); }
+        .btn-login { background: var(--primary); color: white; }
+        .btn-save { background: var(--success); color: white; }
+        .btn-logout { background: #fee2e2; color: #ef4444; padding: 8px 15px; width: auto; font-size: 14px; margin: 0; }
+
+        /* Sistema de Abas */
+        .tabs { display: flex; gap: 5px; margin-top: 15px; border-bottom: 2px solid #e2e8f0; }
+        .tab-btn { background: #e2e8f0; color: #64748b; padding: 10px; border-radius: 8px 8px 0 0; border: none; font-size: 14px; cursor: pointer; flex: 1; margin: 0; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .tab-content { display: none; padding-top: 15px; }
+        .tab-content.active { display: block; }
+
+        /* Tabelas */
+        table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; background: #fff; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #f4f4f4; }
+        
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <div id="tela-login" class="card">
+        <h2 style="text-align:center">🚚 Diário de Bordo</h2>
+        <label>Usuário:</label>
+        <input type="text" id="user" placeholder="Nome do motorista ou 'admin'">
+        <label>Senha:</label>
+        <input type="password" id="pass" placeholder="Sua senha">
+        <button class="btn-login" onclick="realizarLogin()">ENTRAR</button>
+    </div>
+
+    <div id="tela-motorista" class="card hidden">
+        <div class="header-row">
+            <h3 id="boas-vindas" style="margin:0; color: var(--primary);">Olá!</h3>
+            <button class="btn-logout" onclick="deslogar()">Sair</button>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab-btn active" id="btn-tab-reg" onclick="mudarAba('aba-registrar')">📝 Registrar</button>
+            <button class="tab-btn" id="btn-tab-hist" onclick="mudarAba('aba-historico')">📊 Meus Registros</button>
+        </div>
+
+        <div id="aba-registrar" class="tab-content active">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div><label>Placa:</label><input type="text" id="m-placa" placeholder="ABC1D23"></div>
+                <div><label>Nº Carga:</label><input type="text" id="m-carga" placeholder="0000"></div>
+            </div>
+            
+            <label>KM Inicial do Dia:</label>
+            <input type="number" id="m-km-inicial">
+
+            <div style="background: #f8faff; padding: 15px; border-radius: 10px; border: 1px solid #2563eb; margin-top: 10px;">
+                <label>Motivo:</label>
+                <select id="m-motivo">
+                    <option>Início da Jornada</option>
+                    <option>Carga/Descarga</option>
+                    <option>Refeição</option>
+                    <option>Abastecimento</option>
+                    <option>Descanso</option>
+                    <option>Finalizar Jornada</option>
+                </select>
+
+                <div style="display: flex; gap: 5px;">
+                    <div style="flex:1"><label>KM Atual:</label><input type="number" id="m-km-atual"></div>
+                    <div style="flex:1"><label>Chegada:</label><input type="time" id="m-h-chegada"></div>
+                    <div style="flex:1"><label>Saída:</label><input type="time" id="m-h-saida"></div>
+                </div>
+
+                <label>Observação:</label>
+                <textarea id="m-obs" rows="2" placeholder="Opcional..."></textarea>
+                
+                <button class="btn-save" onclick="salvarEvento()">💾 SALVAR REGISTRO</button>
+            </div>
+        </div>
+
+        <div id="aba-historico" class="tab-content">
+            <h4 style="margin:0">📋 O que você já registrou:</h4>
+            <div style="overflow-x: auto;">
+                <table id="tabela-motorista-local">
+                    <thead>
+                        <tr>
+                            <th>Motivo</th>
+                            <th>KM</th>
+                            <th>Horários</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="tela-gerencia" class="card hidden" style="max-width: 900px;">
+        <div class="header-row">
+            <h3>📊 Painel da Gerência</h3>
+            <button class="btn-logout" onclick="deslogar()">Sair</button>
+        </div>
+        
+        <div style="overflow-x: auto;">
+            <table id="tabela-adm">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Motorista</th>
+                        <th>Placa</th>
+                        <th>Motivo</th>
+                        <th>KM</th>
+                        <th>Horários</th>
+                        <th>Obs</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <button class="btn-login" onclick="baixarTudo()" style="background:var(--manager)">📥 EXPORTAR EXCEL GERAL</button>
+        <button onclick="limparBanco()" style="color:red; background:none; border:none; margin-top:30px; cursor:pointer; font-size: 11px;">⚠️ RESETAR TUDO</button>
+    </div>
+
+<script>
+    let logadoComo = "";
+    let bancoDados = JSON.parse(localStorage.getItem('bd_diario_v4')) || [];
+
+    function realizarLogin() {
+        const u = document.getElementById('user').value.trim();
+        const p = document.getElementById('pass').value.trim();
+
+        if (u === "" || p === "") {
+            alert("Preencha usuário e senha!");
+            return;
+        }
+
+        logadoComo = u;
+        document.getElementById('tela-login').classList.add('hidden');
+
+        if (u.toLowerCase() === "admin" && p === "admin") {
+            document.getElementById('tela-gerencia').classList.remove('hidden');
+            mostrarDadosGerente();
+        } else {
+            document.getElementById('tela-motorista').classList.remove('hidden');
+            document.getElementById('boas-vindas').innerText = "Olá, " + u;
+            mostrarHistoricoMotorista();
+        }
+    }
+
+    function mudarAba(idAba) {
+        // Esconder todos os conteúdos de aba
+        document.querySelectorAll('.tab-content').forEach(aba => aba.classList.remove('active'));
+        // Remover classe ativa dos botões
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        
+        // Mostrar aba selecionada
+        document.getElementById(idAba).classList.add('active');
+        
+        // Ativar botão correto
+        if(idAba === 'aba-registrar') document.getElementById('btn-tab-reg').classList.add('active');
+        if(idAba === 'aba-historico') {
+            document.getElementById('btn-tab-hist').classList.add('active');
+            mostrarHistoricoMotorista();
+        }
+    }
+
+    function deslogar() {
+        location.reload();
+    }
+
+    function salvarEvento() {
+        const km = document.getElementById('m-km-atual').value;
+        if (!km) return alert("Por favor, digite o KM atual!");
+
+        const registro = {
+            data: new Date().toLocaleDateString('pt-BR'),
+            motorista: logadoComo,
+            placa: document.getElementById('m-placa').value,
+            carga: document.getElementById('m-carga').value,
+            km_inicial: document.getElementById('m-km-inicial').value,
+            motivo: document.getElementById('m-motivo').value,
+            km: km,
+            chegada: document.getElementById('m-h-chegada').value,
+            saida: document.getElementById('m-h-saida').value,
+            obs: document.getElementById('m-obs').value
+        };
+
+        bancoDados.push(registro);
+        localStorage.setItem('bd_diario_v4', JSON.stringify(bancoDados));
+        
+        alert("✅ Salvo!");
+        
+        document.getElementById('m-km-atual').value = "";
+        document.getElementById('m-h-chegada').value = "";
+        document.getElementById('m-h-saida').value = "";
+        document.getElementById('m-obs').value = "";
+    }
+
+    function mostrarHistoricoMotorista() {
+        const corpo = document.querySelector('#tabela-motorista-local tbody');
+        corpo.innerHTML = "";
+        const meusRegistros = bancoDados.filter(r => r.motorista === logadoComo);
+        
+        meusRegistros.reverse().forEach(r => {
+            corpo.innerHTML += `<tr>
+                <td>${r.motivo}</td>
+                <td>${r.km}</td>
+                <td>${r.chegada || '-'} às ${r.saida || '-'}</td>
+            </tr>`;
+        });
+    }
+
+    function mostrarDadosGerente() {
+        const corpo = document.querySelector('#tabela-adm tbody');
+        corpo.innerHTML = "";
+        bancoDados.forEach(r => {
+            corpo.innerHTML += `<tr>
+                <td>${r.data}</td>
+                <td><b>${r.motorista}</b></td>
+                <td>${r.placa}</td>
+                <td>${r.motivo}</td>
+                <td>${r.km}</td>
+                <td>${r.chegada}-${r.saida}</td>
+                <td>${r.obs}</td>
+            </tr>`;
+        });
+    }
+
+    function baixarTudo() {
+        if(bancoDados.length === 0) return alert("Sem dados.");
+        let csv = "\ufeffData;Motorista;Placa;Carga;KM Inicial;Motivo;KM Registro;Chegada;Saida;Obs\n";
+        bancoDados.forEach(r => {
+            csv += `${r.data};${r.motorista};${r.placa};${r.carga};${r.km_inicial};${r.motivo};${r.km};${r.chegada};${r.saida};${r.obs}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `relatorio_diario.csv`;
+        link.click();
+    }
+
+    function limparBanco() {
+        if(confirm("Apagar tudo?")) {
+            localStorage.removeItem('bd_diario_v4');
+            bancoDados = [];
+            mostrarDadosGerente();
+        }
+    }
+</script>
+</body>
+</html>
